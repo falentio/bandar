@@ -146,7 +146,7 @@ describe("logits catalog", () => {
   test("an unreadable feed falls back to the keyless list, unpriced", async () => {
     const urls: string[] = [];
 
-    const entries = await catalogOf((input) => {
+    vi.stubGlobal("fetch", (input: string) => {
       urls.push(input);
 
       return Promise.resolve(
@@ -154,6 +154,14 @@ describe("logits catalog", () => {
           ? respond({ object: "list", data: [{ id: "moonshotai/kimi-k3.1-pro" }] })
           : respond({ error: { message: "gone" } }, 503),
       );
+    });
+
+    // The list answers 200 without a key, so a provider with no credential still imports.
+    const entries = await fetchLogitsCatalog({
+      baseUrl: "https://api.logits.com/v1",
+      catalogUrl: null,
+      credential: () => Promise.resolve(null),
+      signal: new AbortController().signal,
     });
 
     expect(urls).toEqual(["https://api.logits.com/models", "https://api.logits.com/v1/models"]);

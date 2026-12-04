@@ -45,14 +45,21 @@ describe("provider endpoints", () => {
         catalogUrl: null,
         authUrl: "https://www.codebuddy.ai",
       },
+      logits: {
+        baseUrl: "https://api.logits.com/v1",
+        catalogUrl: "https://api.logits.com/models",
+        authUrl: null,
+      },
     });
   });
 
-  test("only kilocode and river declare a catalog URL", () => {
+  test("only kilocode, river, and logits declare a catalog URL", () => {
     for (const kind of BUILT_IN_PROVIDER_KINDS) {
       const specs = endpointSpecsFor(kind);
 
-      expect(specs.catalogUrl !== undefined, kind).toBe(kind === "kilocode" || kind === "river");
+      expect(specs.catalogUrl !== undefined, kind).toBe(
+        kind === "kilocode" || kind === "river" || kind === "logits",
+      );
       expect(specs.authUrl !== undefined, kind).toBe(kind === "nous" || kind === "codebuddy");
     }
   });
@@ -71,6 +78,8 @@ describe("provider endpoints", () => {
     expect(endpointSpecsFor("zro").baseUrl.env).toBe("BANDAR_ZRO_API");
     expect(endpointSpecsFor("codebuddy").baseUrl.env).toBe("BANDAR_CODEBUDDY_API");
     expect(endpointSpecsFor("codebuddy").authUrl?.env).toBe("BANDAR_CODEBUDDY_AUTH");
+    expect(endpointSpecsFor("logits").baseUrl.env).toBe("BANDAR_LOGITS_API");
+    expect(endpointSpecsFor("logits").catalogUrl?.env).toBe("BANDAR_LOGITS_PRICING_URL");
   });
 
   test("the mounts are the path each kind appends to an origin", () => {
@@ -84,6 +93,7 @@ describe("provider endpoints", () => {
       opencode: "/inference",
       zro: "/v1",
       codebuddy: "/v2",
+      logits: "/v1",
     });
   });
 

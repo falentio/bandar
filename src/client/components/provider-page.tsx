@@ -77,6 +77,7 @@ const PLACEHOLDERS: Record<ProviderKind, string> = {
   opencode: BUILT_IN_PROVIDERS.opencode.baseUrl,
   zro: BUILT_IN_PROVIDERS.zro.baseUrl,
   codebuddy: BUILT_IN_PROVIDERS.codebuddy.baseUrl,
+  logits: BUILT_IN_PROVIDERS.logits.baseUrl,
 };
 
 function credentialsTabName(authModes: readonly ProviderAuthMode[]): string {

@@ -16,6 +16,7 @@ export const BUILT_IN_PROVIDER_KINDS = [
   "opencode",
   "zro",
   "codebuddy",
+  "logits",
 ] as const;
 
 export const PROVIDER_KINDS = [...GENERIC_PROVIDER_KINDS, ...BUILT_IN_PROVIDER_KINDS] as const;
@@ -92,6 +93,12 @@ export const BUILT_IN_PROVIDERS = {
     name: "CodeBuddy",
     slug: "codebuddy",
     baseUrl: "https://www.codebuddy.ai/v2",
+  },
+  logits: {
+    kind: "logits",
+    name: "Logits",
+    slug: "logits",
+    baseUrl: "https://api.logits.com/v1",
   },
 } satisfies Record<
   BuiltInProviderKind,
@@ -335,6 +342,7 @@ export const PROVIDER_KIND_LABELS: Record<ProviderKind, string> = {
   opencode: BUILT_IN_PROVIDERS.opencode.name,
   zro: BUILT_IN_PROVIDERS.zro.name,
   codebuddy: BUILT_IN_PROVIDERS.codebuddy.name,
+  logits: BUILT_IN_PROVIDERS.logits.name,
 };
 
 export type GenericProviderKind = v.InferOutput<typeof GenericProviderKindSchema>;

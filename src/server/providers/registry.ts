@@ -10,6 +10,7 @@ import { codebuddy } from "./codebuddy";
 import { google } from "./google";
 import { hyper } from "./hyper";
 import { kilocode } from "./kilocode";
+import { logits } from "./logits";
 import { nous } from "./nous";
 import { opencode } from "./opencode";
 import { openai } from "./openai";
@@ -40,6 +41,7 @@ const builtInDefinitions = {
   opencode,
   zro,
   codebuddy,
+  logits,
 } satisfies BuiltInProviderDefinitions;
 
 const providerDefinitions: ProviderDefinitionRecord = {

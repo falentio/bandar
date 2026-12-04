@@ -76,6 +76,10 @@ export const PROVIDER_ENDPOINT_SPECS = {
     baseUrl: baseUrl("codebuddy", "BANDAR_CODEBUDDY_API"),
     authUrl: authUrl("BANDAR_CODEBUDDY_AUTH", "https://www.codebuddy.ai"),
   },
+  logits: {
+    baseUrl: baseUrl("logits", "BANDAR_LOGITS_API"),
+    catalogUrl: catalogUrl("BANDAR_LOGITS_PRICING_URL", "https://api.logits.com/models"),
+  },
 } satisfies Record<BuiltInProviderKind, EndpointSpecs>;
 
 export const PROVIDER_MOUNTS: Record<BuiltInProviderKind, string> = {
@@ -88,6 +92,7 @@ export const PROVIDER_MOUNTS: Record<BuiltInProviderKind, string> = {
   opencode: "/inference",
   zro: "/v1",
   codebuddy: "/v2",
+  logits: "/v1",
 };
 
 export type ProviderEndpoint = {
@@ -158,4 +163,5 @@ export const DEFAULT_PROVIDER_ENDPOINTS: ProviderEndpoints = {
   opencode: defaultEndpoint("opencode"),
   zro: defaultEndpoint("zro"),
   codebuddy: defaultEndpoint("codebuddy"),
+  logits: defaultEndpoint("logits"),
 };

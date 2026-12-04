@@ -165,6 +165,14 @@ const CodebuddySettingsSchema = v.pipe(
   }),
 );
 
+const LogitsSettingsSchema = v.pipe(
+  notAnArray,
+  v.strictObject({
+    baseUrl: endpointField(PROVIDER_ENDPOINT_SPECS.logits.baseUrl),
+    catalogUrl: endpointField(PROVIDER_ENDPOINT_SPECS.logits.catalogUrl),
+  }),
+);
+
 const UpdateSettingsSchema = v.pipe(
   notAnArray,
   v.strictObject({
@@ -197,6 +205,7 @@ const ProvidersSettingsSchema = v.pipe(
     opencode: v.optional(OpenCodeSettingsSchema),
     zro: v.optional(ZroSettingsSchema),
     codebuddy: v.optional(CodebuddySettingsSchema),
+    logits: v.optional(LogitsSettingsSchema),
   }),
 );
 

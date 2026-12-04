@@ -58,6 +58,7 @@ const GeneratedSchema = v.strictObject({
         opencode: ProviderObject,
         zro: ProviderObject,
         codebuddy: ProviderObject,
+        logits: ProviderObject,
       }),
     }),
     logs: v.strictObject({
@@ -120,6 +121,7 @@ describe("the generated schema", () => {
     expect(Object.keys(providers.opencode.properties)).toEqual(["baseUrl"]);
     expect(Object.keys(providers.zro.properties)).toEqual(["baseUrl"]);
     expect(Object.keys(providers.codebuddy.properties)).toEqual(["baseUrl", "authUrl"]);
+    expect(Object.keys(providers.logits.properties)).toEqual(["baseUrl", "catalogUrl"]);
     expect(Object.keys(logs)).toEqual(["maxAgeDays"]);
     expect(Object.keys(update)).toEqual(["webUrl", "apiUrl"]);
   });

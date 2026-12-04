@@ -314,6 +314,7 @@ function resolveProviders(
       opencode: endpoint("opencode"),
       zro: endpoint("zro"),
       codebuddy: endpoint("codebuddy"),
+      logits: endpoint("logits"),
     },
     rows,
   };

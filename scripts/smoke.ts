@@ -212,6 +212,68 @@ const codebuddyState: CodebuddyState = {
 };
 
 const opencodeState = { requests: 0 };
+
+const logitsFeed = {
+  data: [
+    {
+      id: "deepseek/deepseek-v4.1-flash",
+      input_modalities: [
+        {
+          type: "text",
+          supported_inputs: { max_context_length: { value: 1048576, unit: "token" } },
+          pricing: [
+            { type: "prompt", cost_usd: "0.00000015" },
+            { type: "cached_prompt", cost_usd: "0.000000003" },
+          ],
+        },
+        { type: "image", pricing: [{ type: "prompt", cost_usd: "0.00000015" }] },
+      ],
+      output_modalities: [
+        {
+          type: "text",
+          max_length: { value: 393216, unit: "token" },
+          pricing: [{ type: "completion", cost_usd: "0.0000006" }],
+        },
+      ],
+    },
+    {
+      id: "moonshotai/kimi-k3.1-pro",
+      input_modalities: [
+        {
+          type: "text",
+          supported_inputs: { max_context_length: { value: 1048576, unit: "token" } },
+          pricing: [{ type: "prompt", cost_usd: "0.000002" }],
+        },
+      ],
+      output_modalities: [
+        {
+          type: "text",
+          max_length: { value: 1048576, unit: "token" },
+          pricing: [{ type: "completion", cost_usd: "0.00001" }],
+        },
+      ],
+    },
+    {
+      id: "logits/small",
+      input_modalities: [
+        {
+          type: "text",
+          supported_inputs: { max_context_length: { value: 131072, unit: "token" } },
+          pricing: [{ type: "prompt", cost_usd: "0.0000001" }],
+        },
+      ],
+      output_modalities: [
+        {
+          type: "text",
+          max_length: { value: 8192, unit: "token" },
+          pricing: [{ type: "completion", cost_usd: "0.0000004" }],
+        },
+      ],
+    },
+    { id: "logits/newcomer" },
+  ],
+};
+
 const builtIns = startBuiltIns();
 const builtInsOrigin = `http://127.0.0.1:${builtIns.port}`;
 
@@ -229,6 +291,7 @@ const opencodeProvider: ProviderSlot = { provider: null, modelId: "" };
 const zroProvider: ProviderSlot = { provider: null, modelId: "" };
 const zroState = { spent: false };
 const codebuddyProvider: ProviderSlot = { provider: null, modelId: "" };
+const logitsProvider: ProviderSlot = { provider: null, modelId: "" };
 const wireProvider: ProviderSlot = { provider: null, modelId: "" };
 let apiKey = "";
 let overrideModelId = "";
@@ -288,7 +351,18 @@ try {
 
     assert.deepEqual(
       builtIn.map((provider) => provider.kind),
-      ["kilocode", "tokenharbor", "yeta", "river", "nous", "hyper", "opencode", "zro", "codebuddy"],
+      [
+        "kilocode",
+        "tokenharbor",
+        "yeta",
+        "river",
+        "nous",
+        "hyper",
+        "opencode",
+        "zro",
+        "codebuddy",
+        "logits",
+      ],
     );
 
     const byKind = new Map(builtIn.map((provider) => [provider.kind, provider]));
@@ -386,6 +460,17 @@ try {
     assert.deepEqual(codebuddy.compats, ["chat"]);
     assert.equal(codebuddy.hasCatalog, true);
 
+    const logits = byKind.get("logits");
+
+    if (logits === undefined) throw new Error("the built-in Logits provider is missing");
+
+    assert.equal(logits.name, "Logits");
+    assert.equal(logits.slug, "logits");
+    assert.equal(logits.baseUrl, `${builtInsOrigin}/logits/v1`);
+    assert.deepEqual(logits.authModes, ["api-key"]);
+    assert.deepEqual(logits.compats, ["chat", "responses", "messages"]);
+    assert.equal(logits.hasCatalog, true);
+
     kiloProvider.provider = kilo;
     tokenharborProvider.provider = harbor;
     yetaProvider.provider = yeta;
@@ -395,6 +480,7 @@ try {
     opencodeProvider.provider = opencode;
     zroProvider.provider = zro;
     codebuddyProvider.provider = codebuddy;
+    logitsProvider.provider = logits;
   });
 
   await check("POST /api/providers creates a provider without models", async () => {
@@ -480,7 +566,7 @@ try {
     const builtIn = list.providers.filter((provider) => provider.origin === "builtin");
 
     assert.equal(custom.length, 3);
-    assert.equal(builtIn.length, 9);
+    assert.equal(builtIn.length, 10);
     assert.equal(list.providers[0]?.origin, "builtin");
     assert.ok(custom.every((provider) => provider.credentials.length > 0));
     assert.equal(builtIn[0]?.credentials.length, 0);
@@ -1567,6 +1653,134 @@ try {
     assert.equal(event?.subject, "credential");
     assert.ok(event?.resetsAt !== null, "the vendor reset was not recorded");
   });
+
+  await check("Logits imports its priced feed", async () => {
+    const id = logitsProvider.provider?.id ?? "";
+
+    const refresh = await postJson(
+      providerPaths.refreshModels(id),
+      {},
+      ProviderModelRefreshSchema,
+      200,
+    );
+
+    assert.equal(refresh.added, 4);
+
+    const detail = await getJson(`${providerPaths.detail(id)}?days=30`, ProviderDetailSchema, 200);
+
+    assert.deepEqual(detail.provider.credentials, []);
+    assert.deepEqual(detail.provider.models.map((model) => model.upstreamModel).sort(), [
+      "deepseek/deepseek-v4.1-flash",
+      "logits/newcomer",
+      "logits/small",
+      "moonshotai/kimi-k3.1-pro",
+    ]);
+
+    const flash = detail.provider.models.find(
+      (model) => model.upstreamModel === "deepseek/deepseek-v4.1-flash",
+    );
+
+    const kimi = detail.provider.models.find(
+      (model) => model.upstreamModel === "moonshotai/kimi-k3.1-pro",
+    );
+
+    const small = detail.provider.models.find((model) => model.upstreamModel === "logits/small");
+
+    const newcomer = detail.provider.models.find(
+      (model) => model.upstreamModel === "logits/newcomer",
+    );
+
+    assert.equal(flash?.slug, "logits/deepseek/deepseek-v4.1-flash");
+    assert.equal(flash?.ref, "logits/deepseek/deepseek-v4.1-flash");
+    assert.equal(flash?.inputPricePerMtok, 0.15);
+    assert.equal(flash?.cacheInputPricePerMtok, 0.003);
+    assert.equal(flash?.outputPricePerMtok, 0.6);
+    assert.equal(flash?.contextWindow, 1048576);
+    assert.equal(flash?.maxOutput, 393216);
+    assert.deepEqual(flash?.inputModalities, ["text", "image"]);
+
+    assert.equal(kimi?.inputPricePerMtok, 2);
+    assert.equal(kimi?.cacheInputPricePerMtok, null);
+    assert.equal(kimi?.outputPricePerMtok, 10);
+    assert.equal(kimi?.contextWindow, 1048576);
+    assert.equal(kimi?.maxOutput, 1048576);
+    assert.deepEqual(kimi?.inputModalities, ["text"]);
+
+    assert.equal(small?.inputPricePerMtok, Number("0.0000001") * 1_000_000);
+    assert.equal(small?.outputPricePerMtok, Number("0.0000004") * 1_000_000);
+    assert.equal(small?.contextWindow, 131072);
+    assert.equal(small?.maxOutput, 8192);
+
+    assert.equal(newcomer?.inputPricePerMtok, null);
+    assert.equal(newcomer?.cacheInputPricePerMtok, null);
+    assert.equal(newcomer?.outputPricePerMtok, null);
+    assert.equal(newcomer?.contextWindow, null);
+    assert.equal(newcomer?.maxOutput, null);
+    assert.equal(newcomer?.inputModalities, null);
+  });
+
+  await check("a logits chat answers on its bearer", async () => {
+    const id = logitsProvider.provider?.id ?? "";
+
+    await postJson(providerPaths.credentials(id), { apiKey: "logits_test" }, ProviderSchema, 201);
+
+    const response = await chatRequest("logits/deepseek/deepseek-v4.1-flash", false);
+
+    assert.equal(response.status, 200);
+
+    const body = v.parse(CompletionSchema, await response.json());
+
+    assert.equal(body.choices[0]?.message.content, "Hello from Logits");
+    assert.equal(body.usage?.prompt_tokens, 6);
+    assert.equal(body.usage?.completion_tokens, 3);
+  });
+
+  await check("a logits model moves to responses and messages", async () => {
+    const id = logitsProvider.provider?.id ?? "";
+
+    const { provider } = await getJson(
+      `${providerPaths.detail(id)}?days=30`,
+      ProviderDetailSchema,
+      200,
+    );
+
+    const kimi = provider.models.find(
+      (model) => model.upstreamModel === "moonshotai/kimi-k3.1-pro",
+    );
+
+    const small = provider.models.find((model) => model.upstreamModel === "logits/small");
+
+    if (kimi === undefined || small === undefined) {
+      throw new Error("the logits models are missing");
+    }
+
+    const moved = await putModelEdit(id, kimi.id, { compat: "messages" });
+
+    assert.equal(moved.models.find((model) => model.id === kimi.id)?.compat, "messages");
+
+    const onMessages = await chatRequest(kimi.slug, false);
+
+    assert.equal(onMessages.status, 200);
+
+    const messagesBody = v.parse(CompletionSchema, await onMessages.json());
+
+    assert.equal(messagesBody.choices[0]?.message.content, "Hello from Logits Messages");
+    assert.equal(messagesBody.usage?.prompt_tokens, 5);
+    assert.equal(messagesBody.usage?.completion_tokens, 4);
+
+    await putModelEdit(id, small.id, { compat: "responses" });
+
+    const onResponses = await chatRequest(small.slug, false);
+
+    assert.equal(onResponses.status, 200);
+
+    const responsesBody = v.parse(CompletionSchema, await onResponses.json());
+
+    assert.equal(responsesBody.choices[0]?.message.content, "Hello from Logits Responses");
+    assert.equal(responsesBody.usage?.prompt_tokens, 6);
+    assert.equal(responsesBody.usage?.completion_tokens, 4);
+  });
+
   await check("the Nous Portal device login returns a code and connects", async () => {
     const id = nousProvider.provider?.id ?? "";
 
@@ -3304,7 +3518,18 @@ try {
         .filter((provider) => provider.origin === "builtin")
         .map((provider) => provider.kind)
         .sort(),
-      ["codebuddy", "hyper", "kilocode", "nous", "opencode", "river", "tokenharbor", "yeta", "zro"],
+      [
+        "codebuddy",
+        "hyper",
+        "kilocode",
+        "logits",
+        "nous",
+        "opencode",
+        "river",
+        "tokenharbor",
+        "yeta",
+        "zro",
+      ],
       "a built-in provider was seeded twice",
     );
   });
@@ -3378,6 +3603,10 @@ async function boot(port = 0, timeoutMs = BOOT_TIMEOUT_MS): Promise<Booted> {
         codebuddy: {
           baseUrl: `${builtInsOrigin}/codebuddy/v2`,
           authUrl: `${builtInsOrigin}/codebuddy`,
+        },
+        logits: {
+          baseUrl: `${builtInsOrigin}/logits/v1`,
+          catalogUrl: `${builtInsOrigin}/logits/models`,
         },
       },
     }),
@@ -4595,6 +4824,93 @@ function startBuiltIns() {
 
         return Response.json({
           content: [{ type: "text", text: "Hello from Zro Messages" }],
+          stop_reason: "end_turn",
+          usage: { input_tokens: 5, output_tokens: 4 },
+        });
+      }
+
+      if (url.pathname === "/logits/models") {
+        return new Response(JSON.stringify(logitsFeed), {
+          headers: { "content-type": "application/json" },
+        });
+      }
+
+      if (url.pathname === "/logits/v1/chat/completions") {
+        if (authorization !== "Bearer logits_test") return jsonError(401, "bad logits key");
+
+        if (request.headers.has("x-api-key")) return jsonError(401, "logits takes one bearer");
+
+        const body = v.safeParse(
+          v.object({ stream: v.optional(v.boolean()) }),
+          await request.json(),
+        );
+
+        const stream = body.success ? (body.output.stream ?? false) : false;
+
+        if (!stream) {
+          return Response.json({
+            choices: [
+              {
+                message: { role: "assistant", content: "Hello from Logits" },
+                finish_reason: "stop",
+              },
+            ],
+            usage: { prompt_tokens: 6, completion_tokens: 3 },
+          });
+        }
+
+        return sse([
+          { choices: [{ delta: { role: "assistant", content: "Hello" } }] },
+          {
+            choices: [{ delta: { content: " from Logits" }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 6, completion_tokens: 3 },
+          },
+          "[DONE]",
+        ]);
+      }
+
+      if (url.pathname === "/logits/v1/responses") {
+        if (authorization !== "Bearer logits_test") return jsonError(401, "bad logits key");
+
+        const body = v.safeParse(
+          v.object({
+            store: v.optional(v.boolean()),
+            previous_response_id: v.optional(v.string()),
+          }),
+          await request.json(),
+        );
+
+        if (!body.success) return jsonError(400, "logits responses wants a readable body");
+
+        if (body.output.store === true) return jsonError(400, "logits responses persists nothing");
+
+        if (body.output.previous_response_id !== undefined) {
+          return jsonError(400, "logits responses starts a new turn");
+        }
+
+        return Response.json({
+          status: "completed",
+          output: [
+            {
+              type: "message",
+              content: [{ type: "output_text", text: "Hello from Logits Responses" }],
+            },
+          ],
+          usage: { input_tokens: 6, output_tokens: 4 },
+        });
+      }
+
+      if (url.pathname === "/logits/v1/messages") {
+        if (authorization !== "Bearer logits_test") return jsonError(401, "bad logits key");
+
+        if (request.headers.get("anthropic-version") !== "2023-06-01") {
+          return jsonError(400, "logits messages needs the version header");
+        }
+
+        if (request.headers.has("x-api-key")) return jsonError(401, "logits takes one bearer");
+
+        return Response.json({
+          content: [{ type: "text", text: "Hello from Logits Messages" }],
           stop_reason: "end_turn",
           usage: { input_tokens: 5, output_tokens: 4 },
         });

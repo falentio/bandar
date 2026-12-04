@@ -30,12 +30,13 @@ provider, the model, and the credential of that attempt. When every attempt in a
 is cooling down, the gateway runs the plan anyway as a probe, so a request never
 fails only because everything is flagged.
 
-**Nine built-in providers.** Kilo Code, Token Harbor, Yeta, River, Nous Portal,
-Hyper, OpenCode Go, Zro, and CodeBuddy are on every account, seeded empty. Kilo Code and
+**Ten built-in providers.** Kilo Code, Token Harbor, Yeta, River, Nous Portal,
+Hyper, OpenCode Go, Zro, CodeBuddy, and Logits are on every account, seeded empty. Kilo Code and
 Nous Portal sign in with a device code; CodeBuddy approves its login in the browser.
 OpenCode Go picks a wire per model across the chat,
 responses, messages, and GenAI endpoints. Zro answers chat and messages from one base
-URL, and defaults every model to chat. Three generic wires, `openai`, `anthropic`,
+URL, and Logits answers chat, responses, and messages from one, all at one bearer key;
+both default every model to chat. Three generic wires, `openai`, `anthropic`,
 and `google`, cover a custom upstream added from the dashboard without changing code.
 
 **Analytics that survive a deletion.** Every attempt writes one row to DuckDB:
@@ -245,6 +246,7 @@ http or https URL, and only the fields its kind uses exist:
 | `opencode`    | `baseUrl`               |
 | `zro`         | `baseUrl`               |
 | `codebuddy`   | `baseUrl`, `authUrl`    |
+| `logits`      | `baseUrl`, `catalogUrl` |
 
 `baseUrl` is the full wire base, mount included. `catalogUrl` is the model catalog
 document. `authUrl` is the OAuth origin and prefix. Kilo Code has no `authUrl`: its
@@ -345,6 +347,10 @@ providers.nous.authUrl         https://portal.nousresearch.com (default)
 providers.hyper.baseUrl        https://hyper.charm.land/v1 (default)
 providers.opencode.baseUrl     https://opencode.ai/inference (default)
 providers.zro.baseUrl          https://zro.moonmath.ai/v1 (default)
+providers.codebuddy.baseUrl    https://www.codebuddy.ai/v2 (default)
+providers.codebuddy.authUrl    https://www.codebuddy.ai (default)
+providers.logits.baseUrl       https://api.logits.com/v1 (default)
+providers.logits.catalogUrl    https://api.logits.com/models (default)
 update.webUrl                  https://github.com/falentio/bandar (default)
 update.apiUrl                  none (default)
 ```

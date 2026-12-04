@@ -88,7 +88,7 @@ describe("the config command", () => {
 
     expect(code).toBe(0);
     expect(stderr).toEqual([]);
-    expect(stdout).toHaveLength(22);
+    expect(stdout).toHaveLength(24);
 
     const printed = lineOf(stdout, "mode").replace(/^mode\s+/u, "");
 
@@ -248,6 +248,8 @@ describe("the config command", () => {
       "providers.zro.baseUrl",
       "providers.codebuddy.baseUrl",
       "providers.codebuddy.authUrl",
+      "providers.logits.baseUrl",
+      "providers.logits.catalogUrl",
       "update.webUrl",
       "update.apiUrl",
     ]);

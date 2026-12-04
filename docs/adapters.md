@@ -437,6 +437,8 @@ const builtInDefinitions = {
   hyper,
   opencode,
   zro,
+  codebuddy,
+  logits,
 } satisfies BuiltInProviderDefinitions;
 
 const providerDefinitions: ProviderDefinitionRecord = {
@@ -538,10 +540,10 @@ A built-in provider takes its name, slug, and default base URL from
 `BUILT_IN_PROVIDERS` and its kind from `BUILT_IN_PROVIDER_KINDS` in
 `src/shared/providers.ts`. Its behavior comes from the definition in
 `src/server/providers/<kind>/`. Its row has `origin = "builtin"` and is seeded
-for every account by `ensureBuiltInProviders`. There are nine: Kilo Code,
-Token Harbor, Yeta, River, Nous Portal, Hyper, OpenCode Go, Zro, and CodeBuddy.
+for every account by `ensureBuiltInProviders`. There are ten: Kilo Code,
+Token Harbor, Yeta, River, Nous Portal, Hyper, OpenCode Go, Zro, CodeBuddy, and Logits.
 Each `index.ts` bundles its adapter with whatever else the provider has: a catalog
-for all nine, an `OAuthConnector` for Kilo Code, Nous Portal, and CodeBuddy, and a
+for all ten, an `OAuthConnector` for Kilo Code, Nous Portal, and CodeBuddy, and a
 `CredentialRenewer` for Nous Portal and CodeBuddy. The endpoints are not part of the definition: seeding reads the
 resolved config's `baseUrl` for the kind and updates the row in place when it
 changed. The gateway reads the resolved endpoint directly, so an edit reaches it
@@ -562,7 +564,11 @@ Nous Portal, Hyper, and CodeBuddy build the shared OpenAI adapter, and their
 own adapter headers, and OpenCode Go is the one built-in that serves four wires.
 Zro speaks chat on the shared OpenAI adapter and messages on the Anthropic one,
 both at its one base URL and both under a bearer key, so neither route needs a
-mount and `defaultCompat` sends every model to chat.
+mount and `defaultCompat` sends every model to chat. Logits is the same shape with
+Responses added: chat, responses, and messages all sit under its one base URL at one
+bearer key, and every model defaults to chat. One quirk of that vendor's Responses
+wire: `moonshotai/kimi-k3.1-pro` rejects `none` and `minimal` effort with a 400 there,
+while its chat and messages wires take the whole ladder.
 
 ## Endpoints
 
@@ -584,6 +590,10 @@ generated schema shows:
 | `hyper`       | `baseUrl`    | `BANDAR_HYPER_API`           | `/v1`             |
 | `opencode`    | `baseUrl`    | `BANDAR_OPENCODE_API`        | `/inference`      |
 | `zro`         | `baseUrl`    | `BANDAR_ZRO_API`             | `/v1`             |
+| `codebuddy`   | `baseUrl`    | `BANDAR_CODEBUDDY_API`       | `/v2`             |
+| `codebuddy`   | `authUrl`    | `BANDAR_CODEBUDDY_AUTH`      | none              |
+| `logits`      | `baseUrl`    | `BANDAR_LOGITS_API`          | `/v1`             |
+| `logits`      | `catalogUrl` | `BANDAR_LOGITS_PRICING_URL`  | none              |
 
 The config resolver reads `config.json` first, then the variable, then the
 default. A file value is the full URL and is used as written. A variable is an
@@ -649,6 +659,7 @@ leaves the models unpriced rather than failing the import:
 | Hyper        | public `/models`                   | `pricing.input`/`output` already USD/Mtok, so no scaling                       |
 | OpenCode Go  | public `/go/v1/models`, ids only   | the table's base-tier prices; a listed id the table cannot route never imports |
 | Zro          | keyed `/v1/models`                 | the prices on its pricing page; an unknown id imports unpriced                 |
+| Logits       | public origin-root `/models`       | `cost_usd` per token, times 1e6, per modality                                  |
 
 Yeta is a New API gateway: one ratio unit is $0.002 per 1K tokens, so a ratio is
 worth $2 per million and the output price is the input price times
@@ -1157,7 +1168,7 @@ fails the same way.
 
 The smoke run is the adapter conformance suite. It boots the compiled binary,
 points one custom provider of each generic wire at a local fake upstream, checks
-that the nine built-in rows were seeded with their auth modes and catalogs, drives
+that the ten built-in rows were seeded with their auth modes and catalogs, drives
 the gateway with a gateway key, and reads the analytics row back. That covers key
 decryption, header construction, request translation, non-stream parsing, SSE
 parsing, usage extraction, finish normalization, TTFT, and tokens-per-second.

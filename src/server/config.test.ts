@@ -73,6 +73,8 @@ describe("config", () => {
       ["BANDAR_ZRO_API", "providers.zro.baseUrl"],
       ["BANDAR_CODEBUDDY_API", "providers.codebuddy.baseUrl"],
       ["BANDAR_CODEBUDDY_AUTH", "providers.codebuddy.authUrl"],
+      ["BANDAR_LOGITS_API", "providers.logits.baseUrl"],
+      ["BANDAR_LOGITS_PRICING_URL", "providers.logits.catalogUrl"],
     ] as const) {
       const attempt = () => parseConfig({ [name]: "hyper.local" });
 
@@ -705,6 +707,11 @@ describe("the provider endpoints", () => {
     expect(providers.hyper.baseUrl).toBe("https://hyper.charm.land/v1");
     expect(providers.opencode.baseUrl).toBe("https://opencode.ai/inference");
     expect(providers.zro.baseUrl).toBe("https://zro.moonmath.ai/v1");
+    expect(providers.logits).toEqual({
+      baseUrl: "https://api.logits.com/v1",
+      catalogUrl: "https://api.logits.com/models",
+      authUrl: null,
+    });
   });
 
   test("the file supplies full base URLs, without a mount", () => {
@@ -780,6 +787,8 @@ describe("the provider endpoints", () => {
       "providers.zro.baseUrl": "default",
       "providers.codebuddy.baseUrl": "default",
       "providers.codebuddy.authUrl": "default",
+      "providers.logits.baseUrl": "default",
+      "providers.logits.catalogUrl": "default",
     });
   });
 

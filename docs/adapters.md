@@ -566,7 +566,9 @@ Zro speaks chat on the shared OpenAI adapter and messages on the Anthropic one,
 both at its one base URL and both under a bearer key, so neither route needs a
 mount and `defaultCompat` sends every model to chat. Logits is the same shape with
 Responses added: chat, responses, and messages all sit under its one base URL at one
-bearer key, and every model defaults to chat.
+bearer key, and every model defaults to chat. One quirk of that vendor's Responses
+wire: `moonshotai/kimi-k3.1-pro` rejects `none` and `minimal` effort with a 400 there,
+while its chat and messages wires take the whole ladder.
 
 ## Endpoints
 

@@ -213,9 +213,7 @@ const codebuddyState: CodebuddyState = {
 
 const opencodeState = { requests: 0 };
 
-// The vendor's priced feed: per-token cost_usd inside nested modality blocks, at the origin root.
 const logitsFeed = {
-  schema_version: "2.4",
   data: [
     {
       id: "deepseek/deepseek-v4.1-flash",
@@ -1708,7 +1706,6 @@ try {
     assert.equal(kimi?.maxOutput, 1048576);
     assert.deepEqual(kimi?.inputModalities, ["text"]);
 
-    // A per-token price lands as the million-token product; "0.0000001" is not exact in binary.
     assert.equal(small?.inputPricePerMtok, Number("0.0000001") * 1_000_000);
     assert.equal(small?.outputPricePerMtok, Number("0.0000004") * 1_000_000);
     assert.equal(small?.contextWindow, 131072);
@@ -4833,23 +4830,8 @@ function startBuiltIns() {
       }
 
       if (url.pathname === "/logits/models") {
-        // The priced feed is public, and its modality blocks nest, so it is written as JSON text.
         return new Response(JSON.stringify(logitsFeed), {
           headers: { "content-type": "application/json" },
-        });
-      }
-
-      if (url.pathname === "/logits/v1/models") {
-        if (authorization !== "Bearer logits_test") return jsonError(401, "bad logits key");
-
-        return Response.json({
-          object: "list",
-          data: [
-            { id: "deepseek/deepseek-v4.1-flash", object: "model" },
-            { id: "moonshotai/kimi-k3.1-pro", object: "model" },
-            { id: "logits/small", object: "model" },
-            { id: "logits/newcomer", object: "model" },
-          ],
         });
       }
 
@@ -4900,11 +4882,11 @@ function startBuiltIns() {
 
         if (!body.success) return jsonError(400, "logits responses wants a readable body");
 
-        const { store, previous_response_id: previous } = body.output;
+        if (body.output.store === true) return jsonError(400, "logits responses persists nothing");
 
-        if (store === true) return jsonError(400, "logits responses persists nothing");
-
-        if (previous !== undefined) return jsonError(400, "logits responses starts a new turn");
+        if (body.output.previous_response_id !== undefined) {
+          return jsonError(400, "logits responses starts a new turn");
+        }
 
         return Response.json({
           status: "completed",

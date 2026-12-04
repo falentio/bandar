@@ -50,7 +50,7 @@ const catalogOf = (fetch: FeedFetch, catalogUrl: string | null = null) => {
 };
 
 const entriesOf = (data: readonly JsonValue[]) =>
-  catalogOf(() => Promise.resolve(respond({ schema_version: "2.4", data })));
+  catalogOf(() => Promise.resolve(respond({ data })));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -156,7 +156,6 @@ describe("logits catalog", () => {
       );
     });
 
-    // The list answers 200 without a key, so a provider with no credential still imports.
     const entries = await fetchLogitsCatalog({
       baseUrl: "https://api.logits.com/v1",
       catalogUrl: null,

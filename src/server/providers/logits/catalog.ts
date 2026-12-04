@@ -1,5 +1,6 @@
 import * as v from "valibot";
-import { InputModalitySchema, type InputModality } from "../../../shared/providers";
+import type { InputModality } from "../../../shared/providers";
+import { inputModalitiesOf } from "../../models-dev";
 import {
   entryOf,
   fromPerToken,
@@ -10,7 +11,6 @@ import {
 import { UpstreamError } from "../types";
 import type { CatalogRequest, ModelCatalogEntry } from "../types";
 
-/** The priced feed sits at the origin root: not under /v1, and not the baseUrl + "/models" list. */
 const LOGITS_PRICING_URL = "https://api.logits.com/models";
 
 const AmountSchema = v.union([v.string(), v.number()]);
@@ -22,7 +22,6 @@ const PricingSchema = v.object({
 
 const LengthSchema = v.object({ value: v.number(), unit: v.string() });
 
-/** The vendor's modality block; the shared InputModalitySchema picks which of its types bandar reads. */
 const FeedModalitySchema = v.object({
   type: v.string(),
   supported_inputs: v.optional(
@@ -38,9 +37,7 @@ const ModelSchema = v.object({
   output_modalities: v.optional(v.nullable(v.array(FeedModalitySchema))),
 });
 
-/** The feed bumps schema_version without notice, so it is declared and never pinned. */
 const FeedSchema = v.object({
-  schema_version: v.optional(v.string()),
   data: v.array(ModelSchema),
 });
 
@@ -55,7 +52,6 @@ export async function fetchLogitsCatalog(
 ): Promise<readonly ModelCatalogEntry[]> {
   const priced = await optionalPrices(readPricing(request), request.signal);
 
-  // The priced feed is the model list; the keyless /v1/models ids are the fallback, unpriced.
   if (priced !== null) return priced;
 
   return (await readPublicModelIds(request)).map((id) => entryOf(id));
@@ -97,7 +93,6 @@ async function readPricing(request: CatalogRequest): Promise<readonly ModelCatal
   });
 }
 
-/** Prices are USD per token on this feed, so fromPerToken is the join and fromPerMtok is not. */
 function pricesOf(model: Model): ModelPrices {
   const inputs = (model.input_modalities ?? []).flatMap((one) => one.pricing ?? []);
   const outputs = (model.output_modalities ?? []).flatMap((one) => one.pricing ?? []);
@@ -115,7 +110,6 @@ function costOf(pricing: readonly Pricing[], type: string): number | null {
 
 const TOKEN_UNITS = new Set(["token", "tokens"]);
 
-/** A length the feed quotes in a unit bandar cannot scale is unknown, not zero. */
 function tokensOf(lengths: readonly Length[]): number | null {
   const tokens = lengths.find(
     (length) => TOKEN_UNITS.has(length.unit.toLowerCase()) && length.value > 0,
@@ -144,15 +138,10 @@ function maxOutputOf(model: Model): number | null {
   );
 }
 
-/** Null when the feed names no modality bandar models: an empty list would read as "text only". */
 function modalitiesOf(model: Model): readonly InputModality[] | null {
-  const parsed = (model.input_modalities ?? []).flatMap((one) => {
-    const modality = v.safeParse(InputModalitySchema, one.type);
+  const named = model.input_modalities;
 
-    return modality.success ? [modality.output] : [];
-  });
-
-  const unique = [...new Set(parsed)];
-
-  return unique.length === 0 ? null : unique;
+  return named === undefined || named === null
+    ? null
+    : inputModalitiesOf(named.map((one) => one.type));
 }

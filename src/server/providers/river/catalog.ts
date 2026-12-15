@@ -12,7 +12,7 @@ const PricingSchema = v.object({
     v.object({
       model: v.string(),
       input: v.optional(AmountSchema),
-      cache: v.optional(AmountSchema),
+      cached_input: v.optional(AmountSchema),
       output: v.optional(AmountSchema),
     }),
   ),
@@ -58,7 +58,7 @@ async function readPricing(request: CatalogRequest): Promise<readonly ModelCatal
     return [
       entryOf(row.model, {
         inputPricePerMtok: fromPerMtok(row.input),
-        cacheInputPricePerMtok: fromPerMtok(row.cache),
+        cacheInputPricePerMtok: fromPerMtok(row.cached_input),
         outputPricePerMtok: fromPerMtok(row.output),
       }),
     ];

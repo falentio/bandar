@@ -1277,6 +1277,7 @@ try {
     const flow = detail.provider.models.find((model) => model.upstreamModel === "river-flow");
 
     assert.equal(flow?.inputPricePerMtok, 0.4);
+    assert.equal(flow?.cacheInputPricePerMtok, 0.1);
     assert.equal(flow?.outputPricePerMtok, 1.6);
 
     await postJson(providerPaths.credentials(id), { apiKey: "rv_test" }, ProviderSchema, 201);

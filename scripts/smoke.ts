@@ -237,6 +237,27 @@ const logitsFeed = {
       ],
     },
     {
+      id: "deepseek/deepseek-v4.1-flash-1214",
+      input_modalities: [
+        {
+          type: "text",
+          supported_inputs: { max_context_length: { value: 1048576, unit: "token" } },
+          pricing: [
+            { type: "prompt", cost_usd: "0.00000015" },
+            { type: "cached_prompt", cost_usd: "0.000000003" },
+          ],
+        },
+        { type: "image", pricing: [{ type: "prompt", cost_usd: "0.00000015" }] },
+      ],
+      output_modalities: [
+        {
+          type: "text",
+          max_length: { value: 393216, unit: "token" },
+          pricing: [{ type: "completion", cost_usd: "0.0000006" }],
+        },
+      ],
+    },
+    {
       id: "moonshotai/kimi-k3.1-pro",
       input_modalities: [
         {
@@ -1665,13 +1686,14 @@ try {
       200,
     );
 
-    assert.equal(refresh.added, 4);
+    assert.equal(refresh.added, 5);
 
     const detail = await getJson(`${providerPaths.detail(id)}?days=30`, ProviderDetailSchema, 200);
 
     assert.deepEqual(detail.provider.credentials, []);
     assert.deepEqual(detail.provider.models.map((model) => model.upstreamModel).sort(), [
       "deepseek/deepseek-v4.1-flash",
+      "deepseek/deepseek-v4.1-flash-1214",
       "logits/newcomer",
       "logits/small",
       "moonshotai/kimi-k3.1-pro",
@@ -1679,6 +1701,10 @@ try {
 
     const flash = detail.provider.models.find(
       (model) => model.upstreamModel === "deepseek/deepseek-v4.1-flash",
+    );
+
+    const dated = detail.provider.models.find(
+      (model) => model.upstreamModel === "deepseek/deepseek-v4.1-flash-1214",
     );
 
     const kimi = detail.provider.models.find(
@@ -1699,6 +1725,13 @@ try {
     assert.equal(flash?.contextWindow, 1048576);
     assert.equal(flash?.maxOutput, 393216);
     assert.deepEqual(flash?.inputModalities, ["text", "image"]);
+
+    assert.equal(dated?.slug, "logits/deepseek/deepseek-v4.1-flash-1214");
+    assert.equal(dated?.inputPricePerMtok, 0.15);
+    assert.equal(dated?.cacheInputPricePerMtok, 0.003);
+    assert.equal(dated?.outputPricePerMtok, 0.6);
+    assert.equal(dated?.contextWindow, 1048576);
+    assert.equal(dated?.maxOutput, 393216);
 
     assert.equal(kimi?.inputPricePerMtok, 2);
     assert.equal(kimi?.cacheInputPricePerMtok, null);

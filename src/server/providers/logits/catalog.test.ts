@@ -25,6 +25,29 @@ const FLASH: JsonValue = {
   ],
 };
 
+const FLASH_1214: JsonValue = {
+  id: "deepseek/deepseek-v4.1-flash-1214",
+  name: "DeepSeek V4.1 Flash 1214",
+  input_modalities: [
+    {
+      type: "text",
+      supported_inputs: { max_context_length: { value: 1048576, unit: "token" } },
+      pricing: [
+        { type: "prompt", unit: "token", cost_usd: "0.00000015" },
+        { type: "cached_prompt", unit: "token", cost_usd: "0.000000003" },
+      ],
+    },
+    { type: "image" },
+  ],
+  output_modalities: [
+    {
+      type: "text",
+      max_length: { value: 393216, unit: "token" },
+      pricing: [{ type: "completion", unit: "token", cost_usd: "0.0000006" }],
+    },
+  ],
+};
+
 const KIMI = { id: "moonshotai/kimi-k3.1-pro" };
 
 const UNMODELLED = { id: "logits/odd-inputs", input_modalities: [{ type: "document" }] };
@@ -110,6 +133,25 @@ describe("logits catalog", () => {
 
     expect(entries.map((entry) => entry.upstreamModel)).toEqual(["deepseek/deepseek-v4.1-flash"]);
     expect(entries[0]?.inputPricePerMtok).toBe(0.15);
+  });
+
+  test("a dated snapshot imports beside the undated id it snapshots", async () => {
+    const entries = await entriesOf([FLASH, FLASH_1214]);
+
+    expect(entries.map((entry) => entry.upstreamModel)).toEqual([
+      "deepseek/deepseek-v4.1-flash",
+      "deepseek/deepseek-v4.1-flash-1214",
+    ]);
+    expect(entries.map((entry) => entry.label)).toEqual([
+      "deepseek/deepseek-v4.1-flash",
+      "deepseek/deepseek-v4.1-flash-1214",
+    ]);
+    expect(entries[1]?.inputPricePerMtok).toBe(0.15);
+    expect(entries[1]?.cacheInputPricePerMtok).toBe(0.003);
+    expect(entries[1]?.outputPricePerMtok).toBe(0.6);
+    expect(entries[1]?.contextWindow).toBe(1048576);
+    expect(entries[1]?.maxOutput).toBe(393216);
+    expect(entries[1]?.inputModalities).toEqual(["text", "image"]);
   });
 
   test("a feed with no pricing block imports unpriced instead of throwing", async () => {
